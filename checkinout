@@ -1,0 +1,115 @@
+#Check-in & Check-out Management Module
+bookings = {
+    "B001":{
+        "guestName": "John Doe",
+        "roomID": "101",
+        "guestDate":"11/11/2026",
+        "guestTime":"12:00 PM",
+        "guestEmail": "john.doe@example.com",
+        "status": "Confirmed"
+    },
+    "B002":{
+        "guestName": "Ali",
+        "roomID": "102",
+        "guestDate":"12/12/2026",
+        "guestTime":"2:00 PM",
+        "guestEmail": "ali@example.com",
+        "status": "Confirmed"
+    },
+}
+rooms = {
+    "101": "Available",
+    "102": "Occupied",
+}
+
+def display_booking(booking_id, booking):
+    print(f"Booking ID: {booking_id}")
+    print(f"Guest name: {booking['guestName']}")
+    print(f"Room: {booking['roomID']}")
+    print(f"Date: {booking['guestDate']}")
+    print(f"Time: {booking['guestTime']}")
+    print(f"Email: {booking['guestEmail']}")
+    print(f"Booking status: {booking['status']}")
+
+
+
+def check_in(bookings, rooms):
+    bookingID = input("Enter Booking ID: ").strip()
+
+    if bookingID not in bookings:
+        print("Booking ID is not found! ")
+        return
+
+    booking = bookings[bookingID]
+    roomID = booking.get("roomID")
+
+    if roomID not in rooms:
+        print("Room ID is not found! ")
+        return
+
+    room_status = rooms[roomID]
+    if room_status != "Available":
+        print("\nRoom is not available for check-in! ")
+        return
+
+    rooms[roomID] = "Occupied"
+    booking["status"] = "Checked-In"
+
+    print("\nCheck-in successful!")
+    print("--------------------------------------------------")
+    display_booking(bookingID, booking)
+
+
+def check_out(bookings, rooms):
+    bookingID = input("Enter Booking ID: ").strip()
+
+    if bookingID not in bookings:
+        print("Booking ID is not found! ")
+        return
+
+    booking = bookings[bookingID]
+    roomID = booking.get("roomID")
+
+
+    if booking["status"] != "Checked-In":
+        print("\nBooking is not checked-in! ")
+        return
+
+    room_status = rooms[roomID]
+    if room_status != "Occupied":
+        print("The room is not occupied! ")
+        return
+
+    rooms[roomID] = "Available"
+    booking["status"] = "Completed"
+
+    print("\nCheck-out successful!")
+    print("--------------------------------------------------")
+    display_booking(bookingID, booking)
+
+def main():
+    while True:
+        print("\n=======================================================")
+        print("CHECK-IN & CHECK-OUT MANAGEMENT MODULE")
+        print("=======================================================")
+        print("1. Check-in")
+        print("2. Check-out")
+        print("0. Exit")
+
+        choice = input("\nEnter your choice (0-2): ")
+
+        if choice == '1':
+            check_in(bookings, rooms)
+
+        elif choice == '2':
+            check_out(bookings, rooms)
+
+        elif choice == '0':
+            print("Exiting Check-in & Check-out Management Module")
+            break
+
+        else:
+            print("Invalid choice. Please enter again.")
+
+if __name__ == "__main__":
+    main()
