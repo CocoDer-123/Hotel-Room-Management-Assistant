@@ -1,0 +1,360 @@
+import csv
+import os
+from datetime import datetime
+
+FILE_NAME = "inventory.txt"
+ROOM_TYPES = (
+    "Single room",
+    "Double room",
+    "Double Deluxe room",
+    "Family room",
+    "Family Deluxe room",
+)
+ROOM_PRICES = (200.00, 300.00, 380.00, 450.00, 550.00)
+ROOM_COUNT = 100
+
+def create_file():
+    if not os.path.exists(FILE_NAME):
+         try:
+            with open (FILE_NAME , "w" , newline="") as file:
+                writer = csv.writer(file,delimiter="|")
+
+                writer.writerow(["ROOMS"])
+                room_number = 101
+                for i in range (len(ROOM_TYPES)):
+                 for j in range(ROOM_COUNT):
+                    writer.writerow([
+                        room_number,
+                        ROOM_TYPES[i],
+                        ROOM_PRICES[i],
+                        "AVAILABLE"
+                    ])
+                    room_number +=1
+
+                writer.writerow(["BOOKINGS"])
+            print ("File created successfully!")
+         except OSError:
+            print ("Error: Unable create file.")
+            return False
+    return True
+
+def load_inventory():
+    rooms = []
+    bookings = []
+    section = ""
+
+    try:
+        with open(FILE_NAME, "r", newline="") as file:
+            reader = csv.reader(file,delimiter="|")
+            for row in reader:
+                if len(row) ==0:
+                    continue
+                if row[0] == "ROOMS":
+                    section = "ROOMS"
+                elif row[0] == "BOOKINGS":
+                    section = "BOOKINGS"
+
+                elif section == "ROOMS" and len(row) ==4:
+                     rooms.append ({
+                        "room_number": int (row[0]),
+                        "room_type": row[1],
+                        "price": float(row[2]),
+                        "status": row[3]
+                     })
+
+                    
+
+                elif section == "BOOKINGS" and len(row) ==10:
+                    bookings.append({
+                         "booking_id": int(row[0]),
+                         "guest_name": row[1],
+                         "guest_phoneNumber": row[2],
+                         "room_number": int(row[3]),
+                         "room_type": row[4],
+                         "nights": int(row[5]),
+                         "nightly_rate": float(row[6]),
+                         "total_cost": float(row[7]),
+                         "booking_date": row[8],
+                         "booking_status": row[9]
+                    })
+    except (OSError ,ValueError ,csv.Error):
+        print("Error: Unable to read file.")
+        return None,None
+    return rooms,bookings
+
+def save_inventory(rooms,bookings):
+    try:
+        with open(FILE_NAME, "w", newline="") as file:
+            writer= csv.writer(file,delimiter="|")
+            writer.writerow(["ROOMS"])
+            for room in rooms:
+                writer.writerow([
+                    room["room_number"],
+                    room["room_type"],
+                    format(room["price"], ".2f"),
+                    room["status"]
+                ])
+            writer.writerow(["BOOKINGS"])
+            for booking in bookings:
+                writer.writerow([
+                    booking["booking_id"],
+                    booking["guest_name"],
+                    booking["guest_phoneNumber"],
+                    booking["room_number"],
+                    booking["room_type"],
+                    booking["nights"],
+                    format(booking["nightly_rate"], ".2f"),
+                    format(booking["total_cost"], ".2f"),
+                    booking["booking_date"],
+                    booking["booking_status"]
+                ])
+            return True
+    except (OSError, csv.Error, KeyError):
+        print("Error: Unable save record.")
+        return False
+
+def get_guest_name():
+    while True:
+        name = input("Enter guest name:").strip()
+        if name == "":
+            print("Error: Guest name must have letters")
+        elif not any(char.isalpha() for char in name):
+            print("Error: Name must contain letters")
+        elif not all(
+            char.isalpha() or char.isspace() or char in "-"
+            for char in name
+        ):
+            print("Error:Please enter a valid name")
+        else:
+            return name
+
+def get_guest_phoneNumber():
+    while True:
+        phone_number = input("Enter guest phone number:").strip()
+        if phone_number == "":
+            print("Error: Phone number must have digit")
+        elif not phone_number.isdigit():
+            print("Error: Please enter number only")
+        elif len(phone_number) < 10 or len(phone_number) >12:
+            print("Error: Phone number must contain 10 t0 12")
+        else:
+            return phone_number
+
+def get_booking_date():
+    while True:
+        date = input("Enter booking date (YYYY-MM-DD):").strip()
+        try:
+            booking_date = datetime.strptime(date, "%Y-%m-%d")
+            if booking_date.date() < datetime.now().date():
+                print("Error: Booking date invalid")
+            else:
+                return date
+        except ValueError:
+            print("Error: Please enter valid date")
+
+def get_room_number():
+    while True:
+        try:
+            room_number = int(input("Enter room number: ").strip())
+            if room_number <= 0:
+                print("Error: Room number must be positive.")
+            else:
+                return room_number
+
+        except ValueError:
+            print("Error: Please enter numbers only.")
+
+def get_nights():
+    while True:
+        try:
+            nights = int(input("Enter number of nights:"))
+            if nights <= 0:
+                print("Error: Nights must start from 1")
+            else:
+                return nights
+        except ValueError:
+            print("Error: Please enter a valid number")
+
+def create_booking():
+    print("\n=====================================================")
+    print("                  CREATE GUEST BOOKING               ")
+    print("=====================================================")
+    rooms,bookings = load_inventory()
+    if rooms is None or bookings is None:
+        return
+    if len(rooms) ==0:
+        print("Error: No room records")
+        return
+    
+
+    guest_name = get_guest_name()
+    guest_phoneNumber = get_guest_phoneNumber()
+
+    room_number = get_room_number()
+    booking_date = get_booking_date()
+    selected_room = None
+
+    for room in rooms:
+        if room["room_number"] == room_number:
+            if room["status"] == "AVAILABLE":
+                selected_room = room
+            break
+    if selected_room is None:
+        print("Error: Room does not available")
+        return
+    
+    nights = get_nights()
+
+    room_type = selected_room["room_type"]
+    nightly_rate = selected_room["price"]
+
+    total_cost = nightly_rate * nights
+
+    if len(bookings) == 0:
+        booking_id = 1
+    else:
+        highest_id = 0
+
+        for booking in bookings :
+            if booking["booking_id"]> highest_id:
+                highest_id = booking["booking_id"]
+        booking_id = highest_id + 1
+
+    new_booking = {
+        "booking_id": booking_id,
+        "guest_name": guest_name,
+        "guest_phoneNumber": guest_phoneNumber,
+        "room_number": room_number,
+        "room_type": selected_room["room_type"],
+        "nights": nights,
+        "nightly_rate": nightly_rate,
+        "total_cost": total_cost,
+        "booking_date": booking_date,
+        "booking_status": "Processing"
+    }
+
+    # Update room status
+    selected_room["status"] = "Reserved"
+
+    bookings.append(new_booking)
+
+    # Save records
+    if save_inventory(rooms, bookings):
+
+        print("\n=====================================================")
+        print("                  BOOKING CONFIRMATION               ")
+        print("=====================================================")
+        print("Booking ID :", "B" + str(booking_id).zfill(4))
+        print("Guest Name :", guest_name)
+        print("Phone Number :", guest_phoneNumber)
+        print("Room Number :", room_number)
+        print("Room Type :", room_type)
+        print("Price : RM", format(nightly_rate, ".2f"))
+        print("Nights :", nights)
+        print("Total Cost : RM", format(total_cost, ".2f"))
+        print("Date :", booking_date)
+        print("Status : Processing")
+        print("======================================================")
+        print("Booking saved successfully!")
+
+def display_bookings():
+    rooms, bookings = load_inventory()
+    if rooms is None or bookings is None:
+        return
+
+    print("\n============================================")
+    print("                ALL BOOKINGS                ")
+    print("============================================")
+    if len(bookings) == 0:
+        print("No booking record found")
+    else:
+     for booking in bookings:
+        print("\nBookung ID :", "B" + str(booking["booking_id"]).zfill(4))
+
+        print("Guest Name:", booking["guest_name"])
+        print("Phone Number:", booking["guest_phoneNumber"])
+        print("Room Number:", booking["room_number"])
+        print("Room Type :", booking["room_type"])
+        print("Nights:", booking["nights"])
+        print("Nightly Rate: RM",format(booking["nightly_rate"], ".2f"))
+        print("Total Cost: RM",format(booking["total_cost"], ".2f"))
+        print("Date :", booking["booking_date"])
+        print("Status:", booking["booking_status"])
+        print("=========================================")
+
+def search_booking():
+    rooms, bookings = load_inventory()
+    if rooms is None or bookings is None:
+        return
+    print("\n=====================================================")
+    print("                    SEARCH BOOKING                   ")
+    print("=====================================================")
+    booking_id = input("Enter Booking ID:").strip().upper()
+
+    if not booking_id.startswith("B"):
+        print ("Error: Booking ID must start with B")
+        return
+    try:
+        search_id = int(booking_id[1:])
+        if search_id <= 0:
+         print("Error: Wrong Booking ID")
+         return
+    except ValueError:
+        print("Error: Please retry the Booking ID")
+        return
+        
+    found = False
+    for booking in bookings:
+        if booking["booking_id"] == search_id:
+           print("\n====================================================")
+           print("                   BOOKING DETAILS                  ")
+           print("====================================================")
+           print("Booking ID :", "B" + str(booking["booking_id"]).zfill(4))
+           print("Guest Name :", booking["guest_name"])
+           print("Phone Number :", booking["guest_phoneNumber"])
+           print("Room Number :", booking["room_number"])
+           print("Nights :", booking["nights"])
+           print("Total Cost : RM",format(booking["total_cost"], ".2f"))
+           print("Date :", booking["booking_date"])
+           print("Status :", booking["booking_status"])
+           print("=====================================================")
+           found = True
+           break
+
+    if not found:
+        print("Booking record not found")
+
+#Main menu
+def main():
+    if not create_file():
+         return
+    while True:
+        print("\n==========================================")
+        print("           GUEST BOOKING SYSTEM           ")
+        print("==========================================")
+
+        print("1. Create Guest Booking")
+        print("2. Display All Booking ")
+        print("3. Search Booking by ID")
+        print("0. Exit")
+
+        print("==========================================")
+
+        try:
+           choice = int(input("Enter your choice :"))
+           if choice == 1:
+              create_booking()
+           elif choice == 2:
+              display_bookings()
+           elif choice == 3:
+               search_booking()
+           elif choice == 4:
+                print("Thank You ")
+                break
+           else:
+                print("Error: Please enter number from 1 - 4")
+        except ValueError:
+            print("Error: Please enter number only")
+
+if __name__ == "__main__":
+     main()
